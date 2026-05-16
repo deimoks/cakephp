@@ -145,6 +145,194 @@ class NumericPaginatorSortFieldTest extends TestCase
     }
 
     /**
+     * Test paginator with SortField objects and default order
+     *
+     * @return void
+     */
+    public function testPaginateWithSortFieldDefaultOrder(): void
+    {
+        $params = [];
+
+        // On asc
+        $settings = [
+            'order' => ['newest' => 'asc'],
+            'sortableFields' => [
+                'newest' => [
+                    SortField::asc('title'),
+                    SortField::desc('published'),
+                ],
+            ],
+        ];
+
+        $result = $this->paginator->paginate($this->table, $params, $settings);
+        $pagingParams = $result->pagingParams();
+
+        // Direction specified by SortFields
+        $expected = [
+            'Articles.title' => 'asc',
+            'Articles.published' => 'desc',
+        ];
+
+        $this->assertEquals('newest', $pagingParams['sort']);
+        $this->assertEquals('asc', $pagingParams['direction']);
+        $this->assertEquals($expected, $pagingParams['completeSort']);
+
+        // On desc
+        $settings = [
+            'order' => ['newest' => 'desc'],
+            'sortableFields' => [
+                'newest' => [
+                    SortField::asc('title'),
+                    SortField::desc('published'),
+                ],
+            ],
+        ];
+
+        $result = $this->paginator->paginate($this->table, $params, $settings);
+        $pagingParams = $result->pagingParams();
+
+        // Reverse direction specified by SortFields
+        $expected = [
+            'Articles.title' => 'desc',
+            'Articles.published' => 'asc',
+        ];
+
+        $this->assertEquals('newest', $pagingParams['sort']);
+        $this->assertEquals('desc', $pagingParams['direction']);
+        $this->assertEquals($expected, $pagingParams['completeSort']);
+    }
+
+    /**
+     * Test paginator with SortField objects and default order
+     *
+     * @return void
+     */
+    public function testPaginateWithSortFieldDefaultOrderWithSorting(): void
+    {
+        // On asc - default order asc
+        $params = [
+            'sort' => 'author_id',
+            'direction' => 'asc',
+        ];
+
+        $settings = [
+            'order' => ['newest' => 'asc'],
+            'sortableFields' => [
+                'author_id',
+                'newest' => [
+                    SortField::asc('title'),
+                    SortField::desc('published'),
+                ],
+            ],
+        ];
+
+        $result = $this->paginator->paginate($this->table, $params, $settings);
+        $pagingParams = $result->pagingParams();
+
+        $expected = [
+            'Articles.author_id' => 'asc',
+            'Articles.title' => 'asc',
+            'Articles.published' => 'desc',
+        ];
+
+        $this->assertEquals('author_id', $pagingParams['sort']);
+        $this->assertEquals('asc', $pagingParams['direction']);
+        $this->assertEquals($expected, $pagingParams['completeSort']);
+
+        // On desc - default order asc
+        $params = [
+            'sort' => 'author_id',
+            'direction' => 'desc',
+        ];
+
+        $settings = [
+            'order' => ['newest' => 'asc'],
+            'sortableFields' => [
+                'author_id',
+                'newest' => [
+                    SortField::asc('title'),
+                    SortField::desc('published'),
+                ],
+            ],
+        ];
+
+        $result = $this->paginator->paginate($this->table, $params, $settings);
+        $pagingParams = $result->pagingParams();
+
+        $expected = [
+            'Articles.author_id' => 'desc',
+            'Articles.title' => 'asc',
+            'Articles.published' => 'desc',
+        ];
+
+        $this->assertEquals('author_id', $pagingParams['sort']);
+        $this->assertEquals('desc', $pagingParams['direction']);
+        $this->assertEquals($expected, $pagingParams['completeSort']);
+
+        // On asc - default order desc
+        $params = [
+            'sort' => 'author_id',
+            'direction' => 'asc',
+        ];
+
+        $settings = [
+            'order' => ['newest' => 'desc'],
+            'sortableFields' => [
+                'author_id',
+                'newest' => [
+                    SortField::asc('title'),
+                    SortField::desc('published'),
+                ],
+            ],
+        ];
+
+        $result = $this->paginator->paginate($this->table, $params, $settings);
+        $pagingParams = $result->pagingParams();
+
+        // Reverse direction specified by SortFields
+        $expected = [
+            'Articles.author_id' => 'asc',
+            'Articles.title' => 'desc',
+            'Articles.published' => 'asc',
+        ];
+
+        $this->assertEquals('author_id', $pagingParams['sort']);
+        $this->assertEquals('asc', $pagingParams['direction']);
+        $this->assertEquals($expected, $pagingParams['completeSort']);
+
+        // On desc - default order desc
+        $params = [
+            'sort' => 'author_id',
+            'direction' => 'desc',
+        ];
+
+        $settings = [
+            'order' => ['newest' => 'desc'],
+            'sortableFields' => [
+                'author_id',
+                'newest' => [
+                    SortField::asc('title'),
+                    SortField::desc('published'),
+                ],
+            ],
+        ];
+
+        $result = $this->paginator->paginate($this->table, $params, $settings);
+        $pagingParams = $result->pagingParams();
+
+        // Reverse direction specified by SortFields
+        $expected = [
+            'Articles.author_id' => 'desc',
+            'Articles.title' => 'desc',
+            'Articles.published' => 'asc',
+        ];
+
+        $this->assertEquals('author_id', $pagingParams['sort']);
+        $this->assertEquals('desc', $pagingParams['direction']);
+        $this->assertEquals($expected, $pagingParams['completeSort']);
+    }
+
+    /**
      * Test paginator with locked SortField objects
      *
      * @return void
@@ -184,6 +372,64 @@ class NumericPaginatorSortFieldTest extends TestCase
             'sort' => 'popular',
             'direction' => 'desc',
         ];
+        $result = $this->paginator->paginate($this->table, $params, $settings);
+        $pagingParams = $result->pagingParams();
+
+        // Locked field should always use its locked direction
+        $expected = [
+            'Articles.published' => 'desc', // Locked, ignores requested 'asc'
+            'Articles.title' => 'desc', // Toggleable, uses requested 'desc'
+        ];
+
+        $this->assertEquals('popular', $pagingParams['sort']);
+        $this->assertEquals('desc', $pagingParams['direction']);
+        $this->assertEquals($expected, $pagingParams['completeSort']);
+    }
+
+    /**
+     * Test paginator with locked SortField objects and default order
+     *
+     * @return void
+     */
+    public function testPaginateWithLockedSortFieldDefaultOrder(): void
+    {
+        $params = [];
+
+        //On asc
+        $settings = [
+            'order' => ['popular' => 'asc'],
+            'sortableFields' => [
+                'popular' => [
+                    SortField::desc('published', locked: true),
+                    SortField::asc('title'),
+                ],
+            ],
+        ];
+
+        $result = $this->paginator->paginate($this->table, $params, $settings);
+        $pagingParams = $result->pagingParams();
+
+        // Locked field should always use its locked direction
+        $expected = [
+            'Articles.published' => 'desc', // Locked, ignores requested 'asc'
+            'Articles.title' => 'asc', // Toggleable, uses requested 'asc'
+        ];
+
+        $this->assertEquals('popular', $pagingParams['sort']);
+        $this->assertEquals('asc', $pagingParams['direction']);
+        $this->assertEquals($expected, $pagingParams['completeSort']);
+
+        //On Desc
+        $settings = [
+            'order' => ['popular' => 'desc'],
+            'sortableFields' => [
+                'popular' => [
+                    SortField::desc('published', locked: true),
+                    SortField::asc('title'),
+                ],
+            ],
+        ];
+
         $result = $this->paginator->paginate($this->table, $params, $settings);
         $pagingParams = $result->pagingParams();
 
@@ -245,6 +491,66 @@ class NumericPaginatorSortFieldTest extends TestCase
             'Articles.title' => 'asc', // Locked field ignores requested direction
         ];
 
+        $this->assertEquals($expected, $pagingParams['completeSort']);
+    }
+
+    /**
+     * Test paginator with mixed SortField objects and strings and default order for backward compatibility
+     *
+     * @return void
+     */
+    public function testPaginateWithMixedSortFieldAndStringsDefaultOrder(): void
+    {
+        $params = [];
+
+        //On desc
+        $settings = [
+            'order' => ['mixed' => 'desc'],
+            'sortableFields' => [
+                'mixed' => [
+                    SortField::desc('published'),
+                    'author_id', // String field for BC
+                    SortField::asc('title', locked: true),
+                ],
+            ],
+        ];
+
+        $result = $this->paginator->paginate($this->table, $params, $settings);
+        $pagingParams = $result->pagingParams();
+
+        $expected = [
+            'Articles.published' => 'asc', // Reverse desc
+            'Articles.author_id' => 'desc', // String field uses requested direction
+            'Articles.title' => 'asc', // Locked field ignores requested direction
+        ];
+
+        $this->assertEquals('mixed', $pagingParams['sort']);
+        $this->assertEquals('desc', $pagingParams['direction']);
+        $this->assertEquals($expected, $pagingParams['completeSort']);
+
+        //On asc
+        $settings = [
+            'order' => ['mixed' => 'asc'],
+            'sortableFields' => [
+                'mixed' => [
+                    SortField::desc('published'),
+                    'author_id', // String field for BC
+                    SortField::asc('title', locked: true),
+                ],
+            ],
+        ];
+
+        $result = $this->paginator->paginate($this->table, $params, $settings);
+        $pagingParams = $result->pagingParams();
+
+        $expected = [
+            'Articles.published' => 'desc',
+            'Articles.author_id' => 'asc', // String field uses requested direction
+            'Articles.title' => 'asc', // Locked field ignores requested direction
+        ];
+
+        $this->assertEquals('mixed', $pagingParams['sort']);
+        $this->assertEquals('asc', $pagingParams['direction']);
         $this->assertEquals($expected, $pagingParams['completeSort']);
     }
 
@@ -325,6 +631,32 @@ class NumericPaginatorSortFieldTest extends TestCase
         ];
 
         $settings = [
+            'sortableFields' => [
+                'newest' => [
+                    SortField::desc('published'),
+                ],
+            ],
+        ];
+
+        $result = $this->paginator->paginate($this->table, $params, $settings);
+
+        // Invalid sort key should result in no sorting
+        $pagingParams = $result->pagingParams();
+        $this->assertNull($pagingParams['sort']);
+        $this->assertNull($pagingParams['direction']);
+    }
+
+    /**
+     * Test that invalid sort keys are handled correctly with SortField and default order
+     *
+     * @return void
+     */
+    public function testInvalidSortKeyWithSortFieldDefaultOrder(): void
+    {
+        $params = [];
+
+        $settings = [
+            'order' => ['invalid_key' => 'asc'],
             'sortableFields' => [
                 'newest' => [
                     SortField::desc('published'),

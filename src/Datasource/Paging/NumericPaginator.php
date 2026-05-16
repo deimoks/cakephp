@@ -592,6 +592,22 @@ class NumericPaginator implements PaginatorInterface
 
         $sortAllowed = $builder !== null;
 
+        // Resolve default order from sortableFields
+        if ($builder !== null && isset($options['order'])) {
+            $resolvedOrder = [];
+            foreach ($options['order'] as $field => $dir) {
+                $order = $builder->resolve($field, $dir);
+                if ($order !== null) {
+                    $resolvedOrder = array_merge($resolvedOrder, $order);
+                    if (!$object->hasField($field)) {
+                        $options['sort'] ??= $field;
+                        $options['direction'] ??= $dir;
+                    }
+                }
+            }
+            $options['order'] = $resolvedOrder;
+        }
+
         if (isset($options['sort'])) {
             // Parse sort and direction parameters
             $sortParams = $this->parseSortParams($options);
